@@ -22,5 +22,13 @@ Notes on Go, starting with what Go is and why it exists, then how Go is laid out
     `for` in all its forms, `if` with short statements, `else`, `switch`, evaluation order, square-root exercise
 9. [Defer](defer.md)
     Delayed calls for cleanup, arguments evaluated immediately, LIFO stacking
+10. [Pointers](pointers.md)
+    `&` and `*`, Go always passes a copy, changing values through a pointer, nil pointers and reading a panic
+11. [Structs](structs.md)
+    Defining and filling structs, `%v` vs `%+v`, exported fields and JSON, copies vs pointers to structs, `&T{}`
+12. [Arrays & Slices](arrays-and-slices.md)
+    Fixed arrays, slices, `append`, slicing and shared arrays, nil vs empty, `make`, `len` vs `cap`
+13. [Range, Lists of Structs & Lists of Lists](range-and-nested-slices.md)
+    `range` index/value, the copy trap, `Sprintf`, `[]Node` literals, collecting matches, `[][]T`, nested loops
 
 </div>
