@@ -6,7 +6,7 @@
 * **Toleration** → on a **Pod** → the pass that lets it ignore a matching taint
 * Analogy → hotel → taint = a sign on a room's door ("reserved"), toleration = the guest's pass, scheduler = the receptionist who reads both
 * A Pod with no matching toleration is not placed on a tainted node
-* **A toleration only allows, it never attracts** → a Pod with a toleration can still land on any untainted node → to send a Pod **to** a node use `nodeSelector` / node affinity
+* **A toleration only allows, it never attracts** → a Pod with a toleration can still land on any untainted node → to send a Pod **to** a node use `nodeSelector` / node affinity → see [Node Selector & Affinity](node-selector-and-affinity.md)
 
 ## When they're used
 

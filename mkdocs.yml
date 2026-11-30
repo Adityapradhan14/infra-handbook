@@ -123,6 +123,7 @@ nav:
       - Namespaces: kubernetes/namespaces.md
       - Manual Scheduling & Static Pods: kubernetes/manual-scheduling-and-static-pods.md
       - Taints & Tolerations: kubernetes/taints-and-tolerations.md
+      - Node Selector & Affinity: kubernetes/node-selector-and-affinity.md
       - From kubectl apply to Running Pod: kubernetes/deployment-workflow.md
       - Container Runtime Internals: kubernetes/container-runtime.md
       - etcd & Raft: kubernetes/etcd-and-raft.md
