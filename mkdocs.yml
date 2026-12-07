@@ -125,6 +125,10 @@ nav:
       - Taints & Tolerations: kubernetes/taints-and-tolerations.md
       - Node Selector & Affinity: kubernetes/node-selector-and-affinity.md
       - Requests, Limits & LimitRange: kubernetes/requests-limits-limitrange.md
+      - Autoscaling (HPA & VPA): kubernetes/autoscaling-hpa-vpa.md
+      - Multi-Container Pods: kubernetes/multi-container-pods.md
+      - Pod Lifecycle, Restarts & Errors: kubernetes/pod-lifecycle-and-errors.md
+      - Health Probes: kubernetes/health-probes.md
       - From kubectl apply to Running Pod: kubernetes/deployment-workflow.md
       - Container Runtime Internals: kubernetes/container-runtime.md
       - etcd & Raft: kubernetes/etcd-and-raft.md

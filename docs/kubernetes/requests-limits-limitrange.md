@@ -68,7 +68,7 @@ resources:
 * Kernel (CFS) works in **100ms windows** → limit `500m` = 50ms of CPU per 100ms → app runs 50ms, paused 50ms, repeat
 * Container stays `Running` → no restart, no error → just slower
 * Bursty apps can be throttled even when their **average** is below the limit
-* Can still fail **indirectly** → requests **time out**, or the **liveness probe** gets no answer in time → kubelet restarts the container
+* Can still fail **indirectly** → requests **time out**, or the **liveness probe** gets no answer in time ([Health Probes](health-probes.md)) → kubelet restarts the container
 
 ```
 |--run 50ms--|--paused 50ms--|--run 50ms--|--paused 50ms--|

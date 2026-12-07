@@ -1,6 +1,6 @@
 # Kubernetes
 
-Notes on Kubernetes, written while working through the CKA course on a local `kind` cluster. They start with why Kubernetes exists and how a cluster is built, then the YAML and objects everything is written in, how a real app is split into tiers and microservices, and how Services connect them (and how to debug them when they don't), the imperative commands used to generate manifests and test from inside the cluster, how namespaces split one cluster, and how Pods are placed on nodes (manual scheduling, static Pods, taints and tolerations, node selectors and affinity), and how requests and limits share a node's CPU and memory, then go one layer deeper each chapter: what really happens on `kubectl apply`, how a Pod becomes a Linux process, how etcd stays consistent, and how access control and extensions work.
+Notes on Kubernetes, written while working through the CKA course on a local `kind` cluster. They start with why Kubernetes exists and how a cluster is built, then the YAML and objects everything is written in, how a real app is split into tiers and microservices, and how Services connect them (and how to debug them when they don't), the imperative commands used to generate manifests and test from inside the cluster, how namespaces split one cluster, and how Pods are placed on nodes (manual scheduling, static Pods, taints and tolerations, node selectors and affinity), how requests and limits share a node's CPU and memory, how HPA and VPA scale workloads, how several containers share one Pod, how Pods start, restart and die (and the errors you see along the way), and how health probes tell Kubernetes whether an app is booted, ready and alive, then go one layer deeper each chapter: what really happens on `kubectl apply`, how a Pod becomes a Linux process, how etcd stays consistent, and how access control and extensions work.
 
 <div class="ih-chapters" markdown>
 
@@ -32,17 +32,25 @@ Notes on Kubernetes, written while working through the CKA course on a local `ki
     Node labels, required vs preferred, operators, AND/OR, weights, taints vs affinity, Pod anti-affinity
 14. [Requests, Limits & LimitRange](requests-limits-limitrange.md)
     CPU throttling vs OOMKilled, eviction, QoS classes, resource types, cgroups, Metrics Server, LimitRange
-15. [From kubectl apply to Running Pod](deployment-workflow.md)
+15. [Autoscaling (HPA & VPA)](autoscaling-hpa-vpa.md)
+    Horizontal vs vertical, HPA formula, requests and metrics APIs, custom metrics, VPA modes and components
+16. [Multi-Container Pods](multi-container-pods.md)
+    Shared network and volumes, init containers, sidecar, ambassador, adapter, native sidecars
+17. [Pod Lifecycle, Restarts & Errors](pod-lifecycle-and-errors.md)
+    SIGTERM and grace period, force delete, restart policies, Jobs, image pull policy, phases vs STATUS, debugging
+18. [Health Probes](health-probes.md)
+    Startup, readiness, liveness, exec/HTTP/TCP/gRPC, timing math, multi-container behaviour
+19. [From kubectl apply to Running Pod](deployment-workflow.md)
     Each component's step, watching events, Pending vs CrashLoopBackOff
-16. [Container Runtime Internals](container-runtime.md)
+20. [Container Runtime Internals](container-runtime.md)
     Namespaces, cgroups, requests vs limits, `containerd`, `runc`, dockershim
-17. [etcd & Raft](etcd-and-raft.md)
+21. [etcd & Raft](etcd-and-raft.md)
     Key-value store, WAL, Secrets are base64, leader election, quorum
-18. [REST, gRPC & Protobuf](rest-grpc-protobuf.md)
+22. [REST, gRPC & Protobuf](rest-grpc-protobuf.md)
     How components talk, `.proto` files, where Kubernetes uses each
-19. [RBAC & Request Flow](rbac.md)
+23. [RBAC & Request Flow](rbac.md)
     Authentication, authorization, Roles and bindings, `kubectl auth can-i`
-20. [Webhooks, CRDs & Operators](webhooks-crds-operators.md)
+24. [Webhooks, CRDs & Operators](webhooks-crds-operators.md)
     Mutating vs validating admission, custom resources, controllers
 
 </div>
