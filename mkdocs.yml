@@ -150,3 +150,6 @@ nav:
       - Structs: go/structs.md
       - Arrays & Slices: go/arrays-and-slices.md
       - Range, Lists of Structs & Lists of Lists: go/range-and-nested-slices.md
+      - Maps: go/maps.md
+      - Function Values: go/function-values.md
+      - Closures: go/closures.md

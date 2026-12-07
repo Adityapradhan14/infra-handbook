@@ -30,5 +30,11 @@ Notes on Go, starting with what Go is and why it exists, then how Go is laid out
     Fixed arrays, slices, `append`, slicing and shared arrays, nil vs empty, `make`, `len` vs `cap`
 13. [Range, Lists of Structs & Lists of Lists](range-and-nested-slices.md)
     `range` index/value, the copy trap, `Sprintf`, `[]Node` literals, collecting matches, `[][]T`, nested loops
+14. [Maps](maps.md)
+    Key → value, add vs overwrite, missing keys and comma-ok, counting, random order, nil maps, maps of structs
+15. [Function Values](function-values.md)
+    Anonymous functions, `f` vs `f()`, function types, passing functions in, reusable filters, nil functions
+16. [Closures](closures.md)
+    Capturing outside variables, live not copied, why libraries need them, factories, keeping state, loop variables
 
 </div>
