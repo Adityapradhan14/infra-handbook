@@ -1,0 +1,4922 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Field notes, runbooks and labs on Linux, cloud and infrastructure">
+      
+      
+        <meta name="author" content="Aditya Pradhan">
+      
+      
+        <link rel="canonical" href="https://adityapradhan14.github.io/infra-handbook/kubernetes/requests-limits-limitrange/">
+      
+      
+        <link rel="prev" href="../node-selector-and-affinity/">
+      
+      
+        <link rel="next" href="../autoscaling-hpa-vpa/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Requests, Limits & LimitRange - Infra Handbook</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#requests-limits-limitrange" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow md-header--lifted" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Infra Handbook" class="md-header__button md-logo" aria-label="Infra Handbook" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Infra Handbook
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Requests, Limits & LimitRange
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/Adityapradhan14/infra-handbook" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    infra-handbook
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+    
+      
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../linux/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Linux
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../bash/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Bash
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../terraform/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Terraform
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../docker/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Docker
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Kubernetes
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../go/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Go
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+    
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Infra Handbook" class="md-nav__button md-logo" aria-label="Infra Handbook" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Infra Handbook
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/Adityapradhan14/infra-handbook" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    infra-handbook
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../linux/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Linux
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/shell-basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Shell
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/navigation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Navigation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/exploring-the-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Exploring the System
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/files-and-directories/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Files & Directories
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/working-with-commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/redirection/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Redirection & Pipes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/shell-expansion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Expansion & Quoting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/keyboard-shortcuts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keyboard Shortcuts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/permissions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Permissions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/processes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Processes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/systemd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    systemd & Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/vim/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    vi / vim
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/package-management/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Package Management
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/networking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/finding-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Finding Files
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../linux/archiving-and-backup/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Archiving & Backup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../bash/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bash
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Bash
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bash/bash-basics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Bash Basics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bash/conditionals-and-loops/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conditionals, Loops & Functions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../bash/script-safety/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Script Safety
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../terraform/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terraform
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Terraform
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/iac-and-terraform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IaC & Terraform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/hcl-syntax/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HCL Syntax
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/providers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Providers & Versioning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/aws-auth-and-s3/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS Auth & S3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/state-and-remote-backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    State & Remote Backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/variables-locals-outputs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables, Locals & Outputs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/type-constraints/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Type Constraints
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/meta-arguments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Meta-Arguments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../terraform/lifecycle/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lifecycle Rules
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../docker/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Docker
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/introduction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Introduction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install & Upgrade
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/containers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Containers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/images-and-storage/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Images & Storage
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/networking/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/logs-and-files/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Logs & Files on Disk
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/volumes-and-bind-mounts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Volumes & Bind Mounts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/docker-socket/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The Docker Socket
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/dockerfile/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dockerfile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/entrypoint-and-cmd/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ENTRYPOINT & CMD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/expose-copy-workdir-user/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EXPOSE, COPY, WORKDIR & USER
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/multi-stage-and-distroless/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Stage Builds & Distroless
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/image-layers-and-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Image Layers, Tags & Cleanup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../docker/registries-and-pushing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Registries & Pushing Images
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Kubernetes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../why-kubernetes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Why Kubernetes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../yaml-and-manifests/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    YAML, Manifests & Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pods-replicasets-deployments/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pods, ReplicaSets & Deployments
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kind-and-kubeconfig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    kind, kubeconfig & Contexts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../three-tier-and-microservices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Three-Tier & Microservices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Services
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../debugging-services/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Debugging Services & DNS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../imperative-commands/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Imperative Commands
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../namespaces/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Namespaces
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../manual-scheduling-and-static-pods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Manual Scheduling & Static Pods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../taints-and-tolerations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Taints & Tolerations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../node-selector-and-affinity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node Selector & Affinity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requests, Limits & LimitRange
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Requests, Limits & LimitRange
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#request-vs-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Request vs limit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Request vs limit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#node-capacity-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node capacity example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Units
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resource-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resource types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#going-over-the-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Going over the limit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Going over the limit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cpu-throttled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPU → throttled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory-oomkilled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory → OOMKilled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-the-docs-say-may-be-killed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the docs say "may" be killed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oom-kill-vs-eviction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OOM kill vs eviction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qos-classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        QoS classes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-a-limit-reaches-the-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a limit reaches the kernel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How a limit reaches the kernel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cgroup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgroup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics Server
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Metrics Server">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-on-kind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install on kind
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demo-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo: memory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Demo: memory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#see-the-cgroup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See the cgroup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changing-a-running-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing a running Pod
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demo-cpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo: CPU
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Demo: CPU">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#proof-of-throttling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proof of throttling
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitrange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LimitRange
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="LimitRange">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-its-applied" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it's applied
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-three-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The three cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limitrange-vs-resourcequota" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LimitRange vs ResourceQuota
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keeping-apps-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping apps up
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-requests-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking requests and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cleanup
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../autoscaling-hpa-vpa/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoscaling (HPA & VPA)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../multi-container-pods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Multi-Container Pods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pod-lifecycle-and-errors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pod Lifecycle, Restarts & Errors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../health-probes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Health Probes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deployment-workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    From kubectl apply to Running Pod
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../container-runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Container Runtime Internals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../etcd-and-raft/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    etcd & Raft
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rest-grpc-protobuf/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    REST, gRPC & Protobuf
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rbac/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RBAC & Request Flow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../webhooks-crds-operators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks, CRDs & Operators
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../go/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_7" id="__nav_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Go
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/what-is-go/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What is Go
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/installation-and-goroot/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation & GOROOT
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/gopath-and-caches/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GOPATH, Caches & go env
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/modules-and-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modules & Packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/files-running-testing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Go Files, Running & Testing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/functions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Functions & Printing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/variables-types-constants/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Variables, Types & Constants
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/loops-and-conditionals/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Loops & Conditionals
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/defer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Defer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/pointers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pointers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/structs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Structs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/arrays-and-slices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arrays & Slices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/range-and-nested-slices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Range, Lists of Structs & Lists of Lists
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/maps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Maps
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/function-values/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Function Values
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/closures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Closures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../go/methods/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Methods
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#the-problem" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The problem
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#request-vs-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Request vs limit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Request vs limit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#node-capacity-example" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node capacity example
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Units
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#resource-types" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resource types
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#going-over-the-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Going over the limit
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Going over the limit">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cpu-throttled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPU → throttled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#memory-oomkilled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory → OOMKilled
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-the-docs-say-may-be-killed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the docs say "may" be killed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#oom-kill-vs-eviction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        OOM kill vs eviction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#qos-classes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        QoS classes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-a-limit-reaches-the-kernel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How a limit reaches the kernel
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How a limit reaches the kernel">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cgroup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        cgroup
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#metrics-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Metrics Server
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Metrics Server">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#install-on-kind" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install on kind
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demo-memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo: memory
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Demo: memory">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#see-the-cgroup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        See the cgroup
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changing-a-running-pod" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changing a running Pod
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#demo-cpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo: CPU
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Demo: CPU">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#proof-of-throttling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Proof of throttling
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limitrange" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LimitRange
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="LimitRange">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-its-applied" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it's applied
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-three-cases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The three cases
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#limitrange-vs-resourcequota" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        LimitRange vs ResourceQuota
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#keeping-apps-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Keeping apps up
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#checking-requests-and-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Checking requests and limits
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cleanup" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cleanup
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="requests-limits-limitrange">Requests, Limits &amp; LimitRange<a class="headerlink" href="#requests-limits-limitrange" title="Permanent link">&para;</a></h1>
+<h2 id="the-problem">The problem<a class="headerlink" href="#the-problem" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Many Pods share one node's CPU and memory</li>
+<li>One buggy Pod eats everything → the other Pods on that node slow down or crash → <strong>noisy neighbour problem</strong></li>
+<li>Fix → give every container a <strong>request</strong> (minimum) and a <strong>limit</strong> (maximum)</li>
+</ul>
+<h2 id="request-vs-limit">Request vs limit<a class="headerlink" href="#request-vs-limit" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Request</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Meaning</td>
+<td>"I need at least this much"</td>
+<td>"never more than this"</td>
+</tr>
+<tr>
+<td>Used by</td>
+<td><strong>scheduler</strong> → picks a node</td>
+<td><strong>Linux kernel</strong> → cgroups on the node</td>
+</tr>
+<tr>
+<td>When</td>
+<td>before the Pod starts</td>
+<td>while the container runs</td>
+</tr>
+<tr>
+<td>Analogy</td>
+<td>the hotel room you booked</td>
+<td>the house rules for the room</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="nt">resources</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"1"</span>
+<span class="w">    </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"2Gi"</span>
+<span class="w">  </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">    </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"2"</span>
+<span class="w">    </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"4Gi"</span>
+</code></pre></div>
+<ul>
+<li>Scheduler looks at <strong>requests only</strong> → not limits, not real usage</li>
+<li>A node at 10% real usage still rejects a Pod if its requests are fully booked</li>
+<li>Between request and limit → allowed, if the node has spare capacity → request = floor, limit = ceiling</li>
+<li>Only a limit set → request is copied from the limit</li>
+<li>Several containers in a Pod → scheduler adds up their requests</li>
+</ul>
+<h3 id="node-capacity-example">Node capacity example<a class="headerlink" href="#node-capacity-example" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Node → 6 CPU / 24Gi | each Pod requests 1 CPU / 2Gi</li>
+<li>At most 6 Pods → CPU fully booked even though 12Gi memory is still free</li>
+<li>Real number is lower → scheduler uses the node's <strong>Allocatable</strong> (capacity minus what's reserved for the OS and kubelet), and kube-system Pods already hold requests → see <code>kubectl describe node</code></li>
+<li>Limits can add up to more than the node has (6 Pods × 2 CPU limit = 12 &gt; 6) → allowed, called <strong>overcommit</strong></li>
+</ul>
+<h2 id="units">Units<a class="headerlink" href="#units" title="Permanent link">&para;</a></h2>
+<ul>
+<li>CPU → cores → <code>1</code> = <code>1000m</code> = one core | <code>500m</code> = half | <code>250m</code> = a quarter (m = millicore)</li>
+<li>Memory → bytes → use <code>Mi</code> / <code>Gi</code> (binary, 1Mi = 1024×1024 bytes) → not <code>M</code> / <code>G</code> (decimal, slightly smaller)</li>
+</ul>
+<h2 id="resource-types">Resource types<a class="headerlink" href="#resource-types" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Unit</th>
+<th>Example</th>
+<th>Over limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU</td>
+<td>cores / millicores</td>
+<td><code>500m</code></td>
+<td>throttled</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>bytes</td>
+<td><code>512Mi</code>, <code>1Gi</code></td>
+<td>OOMKilled</td>
+</tr>
+<tr>
+<td>Ephemeral storage</td>
+<td>bytes</td>
+<td><code>2Gi</code></td>
+<td>whole Pod <strong>evicted</strong> by the kubelet</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>whole units, vendor name</td>
+<td><code>nvidia.com/gpu: 1</code></td>
+<td>n/a (can't overcommit)</td>
+</tr>
+<tr>
+<td>HugePages</td>
+<td>bytes, by page size</td>
+<td><code>hugepages-2Mi: 512Mi</code></td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Custom devices</td>
+<td>whole units, vendor name</td>
+<td><code>example.com/fpga: 1</code></td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Ephemeral storage</strong> → temporary disk on the node → container's writable layer, logs, <code>emptyDir</code> → gone with the Pod → not a PersistentVolume</li>
+<li><strong>GPU / custom devices</strong> → advertised by a vendor <strong>device plugin</strong> → whole numbers only → no sharing or overcommit → set in limits, request must equal limit</li>
+<li><strong>HugePages</strong> → memory in 2Mi / 1Gi pages instead of 4KiB → less work tracking pages → used by big databases → node must be pre-configured → requests = limits</li>
+<li>Two groups → CPU / memory / ephemeral storage (fractions, burst up to limit, built in) vs devices (whole units, request = limit, need a plugin)</li>
+<li><code>resources:</code> goes <strong>under each container</strong> → newer versions also allow <strong>pod-level resources</strong> (one <code>resources:</code> under <code>spec</code>, beta since 1.34) → per-container is still the default</li>
+</ul>
+<h2 id="going-over-the-limit">Going over the limit<a class="headerlink" href="#going-over-the-limit" title="Permanent link">&para;</a></h2>
+<h3 id="cpu-throttled">CPU → throttled<a class="headerlink" href="#cpu-throttled" title="Permanent link">&para;</a></h3>
+<ul>
+<li>CPU is <strong>compressible</strong> → time can be squeezed</li>
+<li>Kernel (CFS) works in <strong>100ms windows</strong> → limit <code>500m</code> = 50ms of CPU per 100ms → app runs 50ms, paused 50ms, repeat</li>
+<li>Container stays <code>Running</code> → no restart, no error → just slower</li>
+<li>Bursty apps can be throttled even when their <strong>average</strong> is below the limit</li>
+<li>Can still fail <strong>indirectly</strong> → requests <strong>time out</strong>, or the <strong>liveness probe</strong> gets no answer in time (<a href="../health-probes/">Health Probes</a>) → kubelet restarts the container</li>
+</ul>
+<div class="highlight"><pre><span></span><code>|--run 50ms--|--paused 50ms--|--run 50ms--|--paused 50ms--|
+</code></pre></div>
+<h3 id="memory-oomkilled">Memory → OOMKilled<a class="headerlink" href="#memory-oomkilled" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Memory is <strong>incompressible</strong> → can't slow down space</li>
+<li>Limit becomes the cgroup's <code>memory.max</code></li>
+<li>Cgroup full → kernel first frees reclaimable memory (file cache) → not enough → <strong>cgroup OOM killer</strong> kills the container</li>
+<li>Happens <strong>even if the node has GBs free</strong> → the limit is the container's own box, not the node's</li>
+<li>Exit code <strong>137</strong> = 128 + signal 9 (SIGKILL) → think OOMKilled first</li>
+<li>kubelet restarts it in the <strong>same Pod on the same node</strong> → keeps happening → <strong><code>CrashLoopBackOff</code></strong> (back-off 10s → 20s → 40s … max 5 min)</li>
+</ul>
+<h3 id="why-the-docs-say-may-be-killed">Why the docs say "may" be killed<a class="headerlink" href="#why-the-docs-say-may-be-killed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>File cache counts toward the limit but can be dropped → at the limit because of cache → survives</li>
+<li>Swap (off by default in Kubernetes) → some memory moves to disk</li>
+<li>Older setups could kill one child process and leave the container running → cgroup v2 + recent Kubernetes kill the whole container together</li>
+<li><strong>Wrong idea</strong> → "no node memory pressure → Pod keeps using memory beyond its limit" → never; a container can't go over its memory limit</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CPU over limit</th>
+<th>Memory over limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Result</td>
+<td>throttled (slower)</td>
+<td>killed (<code>OOMKilled</code>)</td>
+</tr>
+<tr>
+<td>Pod status</td>
+<td><code>Running</code></td>
+<td>restarts → <code>CrashLoopBackOff</code></td>
+</tr>
+<tr>
+<td>App down?</td>
+<td>not directly → timeouts / probe restarts</td>
+<td>yes, immediately</td>
+</tr>
+</tbody>
+</table>
+<h2 id="oom-kill-vs-eviction">OOM kill vs eviction<a class="headerlink" href="#oom-kill-vs-eviction" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>OOM</strong> = Out Of Memory → question is "out of <strong>whose</strong> memory?"</li>
+<li>Analogy → hostel → each student gets 2 cupboards (limit), building has 100 (node)</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Container OOM</th>
+<th>Eviction</th>
+<th>Node OOM</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What's full</td>
+<td>the container's <strong>own limit</strong></td>
+<td>the <strong>node</strong> is running low</td>
+<td>the <strong>node</strong> filled too fast</td>
+</tr>
+<tr>
+<td>Who acts</td>
+<td>kernel (cgroup OOM killer)</td>
+<td><strong>kubelet</strong></td>
+<td>kernel (system OOM killer)</td>
+</tr>
+<tr>
+<td>Based on</td>
+<td>limit</td>
+<td>requests + QoS class</td>
+<td>QoS-based OOM scores</td>
+</tr>
+<tr>
+<td>Scope</td>
+<td>one container</td>
+<td>whole Pod</td>
+<td>any process on the node</td>
+</tr>
+<tr>
+<td>After</td>
+<td>restarts in place</td>
+<td>Pod removed → Deployment makes a new one, maybe on another node</td>
+<td>killed</td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>OOMKilled</code></td>
+<td><code>Evicted</code></td>
+<td><code>OOMKilled</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Eviction → kubelet notices memory / disk / PIDs getting low <strong>before</strong> full → removes Pods to save the node</li>
+<li>Node OOM → emergency backup when the kubelet can't react in time</li>
+<li>No memory limit → no box → can't be container-OOMKilled → can grow until the whole node is full → hurts other Pods → why limits exist</li>
+</ul>
+<h2 id="qos-classes">QoS classes<a class="headerlink" href="#qos-classes" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Set <strong>automatically</strong> from requests and limits → decide eviction order</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Rule</th>
+<th>Evicted</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Guaranteed</strong></td>
+<td>every container: requests = limits for CPU <strong>and</strong> memory</td>
+<td>last</td>
+</tr>
+<tr>
+<td><strong>Burstable</strong></td>
+<td>at least one request or limit, not Guaranteed</td>
+<td>middle (Pods above their request go first)</td>
+</tr>
+<tr>
+<td><strong>BestEffort</strong></td>
+<td>no requests or limits anywhere</td>
+<td><strong>first</strong></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Analogy → overbooked flight → confirmed ticket / normal ticket / standby</li>
+<li><code>kubectl describe pod</code> → <code>QoS Class:</code> line</li>
+</ul>
+<h2 id="how-a-limit-reaches-the-kernel">How a limit reaches the kernel<a class="headerlink" href="#how-a-limit-reaches-the-kernel" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>kubelet</strong> → gets the Pod, tells the runtime over <strong>CRI</strong> "start this, memory limit 200Mi"</li>
+<li><strong>containerd</strong> (or CRI-O) → pulls the image, sets up networking through the <strong>CNI</strong> plugin, plugs in volumes the kubelet prepared</li>
+<li><strong>runc</strong> → creates the namespaces and the <strong>cgroup</strong> with <code>memory.max</code>, starts the process</li>
+<li><strong>Linux kernel</strong> → counts usage per cgroup → throttles or kills</li>
+<li>kubelet watches → container died → asks the runtime to start it again</li>
+<li>Kubernetes only passes the number down → the kernel enforces it → more in <a href="../container-runtime/">Container Runtime Internals</a></li>
+</ul>
+<h3 id="cgroup">cgroup<a class="headerlink" href="#cgroup" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Control group</strong> → kernel feature → put processes in a box and set rules → kernel counts and enforces</li>
+<li>Analogy → prepaid SIM data plan → the operator meters every MB and cuts you off at the cap, however much spare the tower has</li>
+<li>namespaces = what a process can <strong>see</strong> | cgroups = how much it can <strong>use</strong> → together = a container</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Kubernetes field</th>
+<th>cgroup v2 file</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>limits.memory</code></td>
+<td><code>memory.max</code></td>
+</tr>
+<tr>
+<td><code>limits.cpu</code></td>
+<td><code>cpu.max</code> (quota per 100ms period)</td>
+</tr>
+<tr>
+<td><code>requests.cpu</code></td>
+<td><code>cpu.weight</code> (share when CPUs are contended)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="metrics-server">Metrics Server<a class="headerlink" href="#metrics-server" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>kubectl top nodes</code> / <code>kubectl top pods</code> → <strong>current usage only</strong> → needs Metrics Server</li>
+<li>Not installed by default (kind, kubeadm) → <code>error: Metrics API not available</code></li>
+<li>Flow →<ol>
+<li><strong>cAdvisor</strong> inside the kubelet measures each container</li>
+<li>kubelet exposes it on port 10250 → <code>/metrics/resource</code> (metrics-server v0.6+) | <code>/stats/summary</code> (older)</li>
+<li><strong>Metrics Server</strong> scrapes every kubelet (pull, every 15s) → keeps only the latest values in memory → no history</li>
+<li><code>kubectl top</code> → API server → <strong>aggregation layer</strong> → <code>metrics.k8s.io</code> → Metrics Server</li>
+</ol>
+</li>
+<li><code>top</code> does <strong>not</strong> show OOM kills or throttling → a Pod that keeps dying never stays up long enough to be scraped → use <code>describe</code></li>
+</ul>
+<h3 id="install-on-kind">Install on kind<a class="headerlink" href="#install-on-kind" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+kubectl<span class="w"> </span>patch<span class="w"> </span>deployment<span class="w"> </span>metrics-server<span class="w"> </span>-n<span class="w"> </span>kube-system<span class="w"> </span>--type<span class="o">=</span>json<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-p<span class="o">=</span><span class="s1">'[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'</span>
+kubectl<span class="w"> </span>-n<span class="w"> </span>kube-system<span class="w"> </span>rollout<span class="w"> </span>status<span class="w"> </span>deployment/metrics-server
+kubectl<span class="w"> </span>get<span class="w"> </span>apiservice<span class="w"> </span>v1beta1.metrics.k8s.io<span class="w">      </span><span class="c1"># AVAILABLE should be True</span>
+kubectl<span class="w"> </span>top<span class="w"> </span>nodes<span class="w">                                  </span><span class="c1"># wait ~60s after install</span>
+</code></pre></div>
+<ul>
+<li><code>--kubelet-insecure-tls</code> → kind kubelets use self-signed certs → lab only, not production</li>
+<li><code>Metrics API not available</code> right after install → pod not Ready yet + no scrape yet → wait and retry</li>
+<li>Output → <code>CPU(cores)</code> real usage | <code>CPU(%)</code> of allocatable | <code>MEMORY(bytes)</code> | <code>MEMORY(%)</code></li>
+<li>kind nodes are containers on one machine → they all see the host's full CPU/RAM → percentages look tiny</li>
+</ul>
+<h2 id="demo-memory">Demo: memory<a class="headerlink" href="#demo-memory" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pod</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">memory-demo</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">memory-demo-ctr</span>
+<span class="w">      </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">polinux/stress</span>
+<span class="w">      </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"100Mi"</span>
+<span class="w">        </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">          </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"200Mi"</span>
+<span class="w">      </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"stress"</span><span class="p p-Indicator">]</span>
+<span class="w">      </span><span class="nt">args</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"--vm"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"1"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"--vm-bytes"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"190M"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"--vm-hang"</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="s">"1"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<ul>
+<li><code>--vm-bytes 190M</code> → grabs 190M and holds it → under 200Mi → <code>Running</code>, <code>top</code> shows ~190Mi</li>
+<li>Copy as <code>memory-demo-2</code> with <code>250M</code> → over the limit →</li>
+</ul>
+<div class="highlight"><pre><span></span><code>memory-demo-2   0/1   OOMKilled          1 (4s ago)
+memory-demo-2   0/1   CrashLoopBackOff   24 (96s ago)
+</code></pre></div>
+<ul>
+<li>Worker node was using ~300Mi of GBs → no node pressure → still killed → proves the limit is per container</li>
+<li><code>kubectl describe pod memory-demo-2</code> → <code>Last State: Terminated, Reason: OOMKilled, Exit Code: 137</code> | <code>Restart Count</code> | <code>QoS Class: Burstable</code></li>
+<li>Keep the stress size well under the limit → the tool's own overhead counts too → too close and it gets killed randomly</li>
+</ul>
+<h3 id="see-the-cgroup">See the cgroup<a class="headerlink" href="#see-the-cgroup" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>memory-demo<span class="w"> </span>--<span class="w"> </span>cat<span class="w"> </span>/sys/fs/cgroup/memory.max<span class="w">       </span><span class="c1"># 209715200 = 200Mi</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>memory-demo<span class="w"> </span>--<span class="w"> </span>cat<span class="w"> </span>/sys/fs/cgroup/memory.current<span class="w">   </span><span class="c1"># bytes in use now</span>
+kubectl<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>memory-demo<span class="w"> </span>--<span class="w"> </span>cat<span class="w"> </span>/sys/fs/cgroup/memory.events<span class="w">    </span><span class="c1"># max / oom / oom_kill counters</span>
+</code></pre></div>
+<h3 id="changing-a-running-pod">Changing a running Pod<a class="headerlink" href="#changing-a-running-pod" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>kubectl apply</code> with new <code>args</code> →</li>
+</ul>
+<div class="highlight"><pre><span></span><code>The Pod "memory-demo-2" is invalid: spec: Forbidden: pod updates may not change fields other than `spec.containers[*].image`, ...
+</code></pre></div>
+<ul>
+<li>Pod spec is <strong>mostly immutable</strong> → only image, <code>activeDeadlineSeconds</code>, added tolerations, <code>terminationGracePeriodSeconds</code></li>
+<li>Fix → delete and recreate →</li>
+</ul>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>pod<span class="w"> </span>memory-demo-2<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>memory.yaml
+kubectl<span class="w"> </span>replace<span class="w"> </span>--force<span class="w"> </span>-f<span class="w"> </span>memory.yaml<span class="w">       </span><span class="c1"># same thing in one command → handy in the CKA</span>
+</code></pre></div>
+<ul>
+<li>Real workloads → change the <strong>Deployment</strong> → it replaces Pods for you (rolling update)</li>
+<li>Newer versions can resize a running Pod's CPU/memory through the <code>resize</code> subresource → not <code>args</code>, not via plain <code>apply</code></li>
+</ul>
+<h2 id="demo-cpu">Demo: CPU<a class="headerlink" href="#demo-cpu" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Pod</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cpu-demo</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">containers</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">cpu-container</span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">vish/stress</span>
+<span class="w">    </span><span class="nt">resources</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">requests</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"400m"</span>
+<span class="w">      </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">        </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"900m"</span>
+<span class="w">    </span><span class="nt">args</span><span class="p">:</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-cpus</span>
+<span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">"1"</span>
+</code></pre></div>
+<ul>
+<li><code>-cpus 1</code> → wants a full core (1000m) → limit 900m</li>
+<li><code>kubectl top pods</code> → <code>cpu-demo 900m</code> every time → never above → throttled, stays <code>Running</code>, 0 restarts</li>
+<li>Uses 900m while requesting only 400m → the "between request and limit" zone, allowed because the node has spare CPU</li>
+</ul>
+<h3 id="proof-of-throttling">Proof of throttling<a class="headerlink" href="#proof-of-throttling" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>top</code> only shows the capped number → the proof is the cgroup's <code>cpu.stat</code></li>
+<li><code>vish/stress</code> has no shell → read it from the kind node (a Docker container)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nv">NODE</span><span class="o">=</span><span class="k">$(</span>kubectl<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>cpu-demo<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.spec.nodeName}'</span><span class="k">)</span>
+<span class="nv">PUID</span><span class="o">=</span><span class="k">$(</span>kubectl<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>cpu-demo<span class="w"> </span>-o<span class="w"> </span><span class="nv">jsonpath</span><span class="o">=</span><span class="s1">'{.metadata.uid}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-<span class="w"> </span>_<span class="k">)</span>
+docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span><span class="nv">$NODE</span><span class="w"> </span>sh<span class="w"> </span>-c<span class="w"> </span><span class="s2">"for d in \$(find /sys/fs/cgroup -type d -path '*pod</span><span class="si">${</span><span class="nv">PUID</span><span class="si">}</span><span class="s2">*' -name 'cri-containerd-*'); do echo \$d; cat \$d/cpu.max \$d/cpu.stat; echo; done"</span>
+</code></pre></div>
+<ul>
+<li>Two blocks → the pause container + the app container</li>
+<li><code>cpu.max</code> → <code>90000 100000</code> → 90ms per 100ms = 900m</li>
+<li><code>nr_periods</code> → windows passed | <code>nr_throttled</code> → windows it was paused (≈ all of them) | <code>throttled_usec</code> → total paused time</li>
+</ul>
+<h2 id="limitrange">LimitRange<a class="headerlink" href="#limitrange" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Per-<strong>namespace</strong> rule book for container requests and limits</li>
+<li>Two jobs → <strong>fill in defaults</strong> when a container sets none | <strong>reject</strong> containers outside min / max</li>
+<li>Why → a Pod with nothing set is BestEffort → evicted first and can eat the node → admins make sensible values automatic</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v1</span>
+<span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">LimitRange</span>
+<span class="nt">metadata</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">resource-limits</span>
+<span class="w">  </span><span class="nt">namespace</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">day19-lr</span>
+<span class="nt">spec</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">limits</span><span class="p">:</span>
+<span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Container</span>
+<span class="w">    </span><span class="nt">defaultRequest</span><span class="p">:</span><span class="w">      </span><span class="c1"># request added if none given</span>
+<span class="w">      </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"250m"</span>
+<span class="w">      </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"128Mi"</span>
+<span class="w">    </span><span class="nt">default</span><span class="p">:</span><span class="w">             </span><span class="c1"># limit added if none given</span>
+<span class="w">      </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"500m"</span>
+<span class="w">      </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"256Mi"</span>
+<span class="w">    </span><span class="nt">min</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"100m"</span>
+<span class="w">      </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"64Mi"</span>
+<span class="w">    </span><span class="nt">max</span><span class="p">:</span>
+<span class="w">      </span><span class="nt">cpu</span><span class="p">:</span><span class="w"> </span><span class="s">"1"</span>
+<span class="w">      </span><span class="nt">memory</span><span class="p">:</span><span class="w"> </span><span class="s">"512Mi"</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defaultRequest</code></td>
+<td>request filled in when missing</td>
+</tr>
+<tr>
+<td><code>default</code></td>
+<td><strong>limit</strong> filled in when missing → called <code>default</code>, not <code>defaultLimit</code></td>
+</tr>
+<tr>
+<td><code>min</code></td>
+<td>below this → rejected</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>above this → rejected</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>Container</code> (each container) / <code>Pod</code> (sum of containers) / <code>PersistentVolumeClaim</code> (storage size)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="how-its-applied">How it's applied<a class="headerlink" href="#how-its-applied" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Checked by the <strong>LimitRanger admission controller</strong> inside the API server → before the Pod is saved</li>
+<li>Missing values → filled in (mutates the Pod) | outside min / max → rejected with an error in your terminal</li>
+<li>Rejected Pod never exists → not even <code>Pending</code> → it's admission, not scheduling</li>
+<li>Applies to <strong>new</strong> Pods only → existing Pods untouched</li>
+<li>A LimitRange with a high <code>min</code> breaks small Pods in that namespace → test in its own namespace</li>
+</ul>
+<h3 id="the-three-cases">The three cases<a class="headerlink" href="#the-three-cases" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Container sets</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing</td>
+<td>request = <code>defaultRequest</code>, limit = <code>default</code></td>
+</tr>
+<tr>
+<td><strong>only a limit</strong> (400Mi)</td>
+<td>limit = 400Mi, <strong>request = 400Mi</strong> (copied from the limit, not <code>defaultRequest</code>)</td>
+</tr>
+<tr>
+<td>only a request (100Mi)</td>
+<td>request = 100Mi, limit = <code>default</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>apply<span class="w"> </span>-f<span class="w"> </span>limitrange.yaml
+kubectl<span class="w"> </span>describe<span class="w"> </span>limitrange<span class="w"> </span>resource-limits<span class="w"> </span>-n<span class="w"> </span>day19-lr
+</code></pre></div>
+<h3 id="limitrange-vs-resourcequota">LimitRange vs ResourceQuota<a class="headerlink" href="#limitrange-vs-resourcequota" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>LimitRange</th>
+<th>ResourceQuota</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Controls</td>
+<td><strong>each</strong> container / Pod</td>
+<td><strong>total</strong> for the namespace</td>
+</tr>
+<tr>
+<td>Example</td>
+<td>each container max 512Mi</td>
+<td>all Pods together max 4Gi</td>
+</tr>
+<tr>
+<td>Fills defaults</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Hostel → LimitRange = each student max 2 suitcases | ResourceQuota = whole hostel max 200</li>
+</ul>
+<h2 id="keeping-apps-up">Keeping apps up<a class="headerlink" href="#keeping-apps-up" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Run <strong>more than one replica</strong> → one Pod OOMKilled, the others serve traffic through the Service</li>
+<li>Size memory limits from <strong>real usage</strong> → watch the peak (<code>kubectl top</code>, Prometheus) → limit above it with headroom (peak 300Mi → 400–500Mi)</li>
+<li>Important apps → memory request = limit → no surprises, evicted last</li>
+<li>Many teams set <strong>no CPU limit</strong>, only a CPU request → avoids throttling, request still guarantees a fair share → debated but common</li>
+<li>Repeated OOMKilled with usage that only grows → <strong>memory leak</strong> → fix the app, a higher limit only delays it</li>
+<li>Alert on OOMKilled and restart counts</li>
+</ul>
+<h2 id="checking-requests-and-limits">Checking requests and limits<a class="headerlink" href="#checking-requests-and-limits" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>describe<span class="w"> </span>node<span class="w"> </span>&lt;node&gt;<span class="w">             </span><span class="c1"># Allocated resources → total requests / limits on the node</span>
+kubectl<span class="w"> </span>get<span class="w"> </span>pod<span class="w"> </span>&lt;pod&gt;<span class="w"> </span>-o<span class="w"> </span>yaml<span class="w">            </span><span class="c1"># resources + status.qosClass</span>
+kubectl<span class="w"> </span>describe<span class="w"> </span>pod<span class="w"> </span>&lt;pod&gt;<span class="w">               </span><span class="c1"># Limits, Requests, QoS Class, Last State, Events</span>
+kubectl<span class="w"> </span>describe<span class="w"> </span>deployment<span class="w"> </span>&lt;name&gt;<span class="w">       </span><span class="c1"># resources in the Pod template</span>
+kubectl<span class="w"> </span>top<span class="w"> </span>pods<span class="w"> </span>/<span class="w"> </span>kubectl<span class="w"> </span>top<span class="w"> </span>nodes<span class="w">     </span><span class="c1"># real usage</span>
+</code></pre></div>
+<ul>
+<li><code>kubectl describe</code> has no <code>-o</code> → <code>-o wide</code> / <code>-o yaml</code> only work with <code>kubectl get</code></li>
+</ul>
+<h2 id="cleanup">Cleanup<a class="headerlink" href="#cleanup" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code>kubectl<span class="w"> </span>delete<span class="w"> </span>pod<span class="w"> </span>memory-demo<span class="w"> </span>memory-demo-2<span class="w"> </span>cpu-demo
+kubectl<span class="w"> </span>delete<span class="w"> </span>namespace<span class="w"> </span>day19-lr
+kubectl<span class="w"> </span>get<span class="w"> </span>pods,limitrange<span class="w"> </span>-A<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-v<span class="w"> </span>kube-system<span class="w">     </span><span class="c1"># nothing left from the lab</span>
+</code></pre></div>
+<ul>
+<li>Keep Metrics Server if you still want <code>kubectl top</code></li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">Quick revision</p>
+<ul>
+<li>Request = minimum, used by the scheduler | limit = maximum, enforced by the kernel through cgroups</li>
+<li>Scheduler sums requests against Allocatable → real usage doesn't matter</li>
+<li>Only a limit set → request = limit</li>
+<li>CPU <code>1</code> = <code>1000m</code> | memory in <code>Mi</code> / <code>Gi</code></li>
+<li>Over CPU limit → throttled (100ms CFS windows), still Running | over memory limit → OOMKilled, exit 137 → CrashLoopBackOff</li>
+<li>Container OOM = own cgroup full, even with free node memory | eviction = node running low, done by the kubelet</li>
+<li>QoS → Guaranteed (requests = limits) &gt; Burstable &gt; BestEffort (evicted first)</li>
+<li>Ephemeral storage over limit → Pod evicted | GPU / devices → whole units, no overcommit</li>
+<li>kubelet → CRI → containerd → runc → cgroup (<code>memory.max</code>, <code>cpu.max</code>, <code>cpu.weight</code>)</li>
+<li><code>kubectl top</code> needs Metrics Server → current usage only, no OOM or throttle info</li>
+<li>Pod spec is immutable → <code>kubectl replace --force</code></li>
+<li>LimitRange → per namespace, defaults + min/max, checked at admission, new Pods only | ResourceQuota → namespace totals</li>
+</ul>
+</div>
+<div class="admonition question">
+<p class="admonition-title">Interview points</p>
+<ul>
+<li>Requests vs limits? → requests are what the scheduler reserves to place the Pod; limits are the maximum the container can use, enforced by the kernel through cgroups</li>
+<li>Does the scheduler look at actual usage? → no, only the sum of requests against the node's allocatable resources</li>
+<li>What happens when a container exceeds its CPU limit? → it is throttled by the CFS quota and runs slower; it is not killed</li>
+<li>What happens when it exceeds its memory limit? → the cgroup OOM killer kills it, exit code 137, and repeated kills lead to CrashLoopBackOff</li>
+<li>Can a container be OOMKilled when the node has free memory? → yes, the memory limit is enforced per container cgroup regardless of node memory</li>
+<li>OOMKilled vs Evicted? → OOMKilled is the kernel killing a container over its own limit and it restarts in place; Evicted is the kubelet removing Pods because the node is low on resources</li>
+<li>What does exit code 137 mean? → 128 + 9, the process got SIGKILL, usually an OOM kill</li>
+<li>Why is CPU throttled but memory killed? → CPU is compressible time that can be rationed; memory is incompressible space that can't be taken back without killing</li>
+<li>Can CPU throttling cause downtime? → indirectly, through request timeouts or failed liveness probes that restart the container</li>
+<li>What are the QoS classes? → Guaranteed when requests equal limits for every container, Burstable when some are set, BestEffort when none are; BestEffort is evicted first</li>
+<li>Pod sets only a memory limit, what is its request? → the same as the limit</li>
+<li>Why does kubectl top fail on a new cluster? → Metrics Server isn't installed, so the metrics.k8s.io API isn't available</li>
+<li>How does kubectl top get its data? → cAdvisor in the kubelet measures usage, Metrics Server scrapes the kubelets, and the API server serves it through the aggregation layer</li>
+<li>What is a cgroup? → a Linux kernel feature that groups processes and limits and accounts for their CPU, memory and other resources</li>
+<li>How does a memory limit reach the kernel? → kubelet passes it over CRI to containerd, runc writes it to the container cgroup's memory.max, the kernel enforces it</li>
+<li>How do you change a running Pod's args? → you can't; delete and recreate it, for example kubectl replace --force, or change the Deployment</li>
+<li>What is a LimitRange? → a namespaced policy that adds default requests and limits and enforces min and max per container, checked at admission</li>
+<li>LimitRange vs ResourceQuota? → LimitRange controls each container or Pod; ResourceQuota caps the total for the whole namespace</li>
+<li>Does a LimitRange affect running Pods? → no, only Pods created after it</li>
+<li>Should you set CPU limits? → debated; many teams set only CPU requests to avoid throttling, but always set memory limits</li>
+</ul>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../node-selector-and-affinity/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Node Selector &amp; Affinity">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Node Selector & Affinity
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../autoscaling-hpa-vpa/" class="md-footer__link md-footer__link--next" aria-label="Next: Autoscaling (HPA &amp; VPA)">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Autoscaling (HPA & VPA)
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Notes by Aditya Pradhan
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.tabs.sticky", "navigation.instant", "navigation.instant.prefetch", "navigation.tracking", "navigation.indexes", "navigation.footer", "navigation.top", "toc.follow", "search.suggest", "search.highlight", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="../../javascripts/home.js"></script>
+      
+    
+  </body>
+</html>
