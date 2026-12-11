@@ -36,5 +36,7 @@ Notes on Go, starting with what Go is and why it exists, then how Go is laid out
     Anonymous functions, `f` vs `f()`, function types, passing functions in, reusable filters, nil functions
 16. [Closures](closures.md)
     Capturing outside variables, live not copied, why libraries need them, factories, keeping state, loop variables
+17. [Methods](methods.md)
+    Receivers, function vs method, value vs pointer receivers, Go adding `&` and `*`, choosing `T` or `*T`, methods on `type X string`
 
 </div>

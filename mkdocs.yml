@@ -153,3 +153,4 @@ nav:
       - Maps: go/maps.md
       - Function Values: go/function-values.md
       - Closures: go/closures.md
+      - Methods: go/methods.md
